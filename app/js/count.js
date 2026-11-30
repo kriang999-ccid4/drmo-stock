@@ -8,7 +8,8 @@
   var MAX_ROWS = 80;
 
   var items = [], byId = {}, cat = null, q = '';
-  var entries = {};   // itemId -> { sealed, open } (มีขนาดบรรจุ) หรือ { total }
+  var entries = {};   // itemId -> { sealed, open } (มีขนาดบรรจุ) หรือ { total } + exps {lotId: exp} + newExp
+  var lotsBy = {};    // itemId -> [{lotId, lotNo, exp, qty}] ล็อตที่ยังมีของ
   var lastBatch = null;
 
   function demo() { return !CFG.API_URL; }
@@ -33,7 +34,22 @@
     try { var d = JSON.parse(DM.store.get(KEY_DRAFT) || 'null'); if (d && d.entries) { entries = d.entries; if (d.date) $('ct-date').value = d.date; } } catch (e) {}
   }
 
+  function loadLots() {
+    var p;
+    if (demo()) {
+      var D = window.DEMO_DATA || {}, m = {};
+      (D.lots || []).forEach(function (l) { if (Number(l.qty) > 0) (m[l.item_id] = m[l.item_id] || []).push({ lotId: l.lot_id, lotNo: l.lot_no || '', exp: l.exp || '', qty: Number(l.qty) }); });
+      p = Promise.resolve(m);
+    } else {
+      p = DM.apiPost({ action: 'stock' }).then(function (list) {
+        var m = {}; (list || []).forEach(function (it) { m[it.id] = (it.lots || []).filter(function (l) { return l.lotId; }); }); return m;
+      });
+    }
+    return p.then(function (m) { lotsBy = m; renderList(); }).catch(function () { /* ไม่มีข้อมูลล็อต ยังนับยอดได้ */ });
+  }
+
   function load(force) {
+    loadLots();
     return DM.loadItems(force).then(function (list) {
       items = list || []; byId = {};
       items.forEach(function (it) { byId[it.id] = it; });
@@ -62,6 +78,43 @@
     return '<span class="ct-res ' + (d > 0 ? 'up">เกิน +' : 'down">ขาด −') + fmtNum(Math.abs(d)) + u + ' · นับได้ ' + fmtNum(c) + u + '</span>';
   }
 
+  // ---------- วันหมดอายุ ----------
+  function lotsOf(it) { return (lotsBy[it.id] || []).slice().sort(function (a, b) { return (a.exp || '9999') < (b.exp || '9999') ? -1 : 1; }); }
+  /** ยอดที่ไม่มีล็อต/EXP หลังนับ (ส่วนที่ขาดหักจากล็อตที่หมดอายุก่อน) */
+  function untrackedOf(it) {
+    var c = countedOf(it); if (c === null) return 0;
+    var sum = lotsOf(it).reduce(function (s, l) { return s + l.qty; }, 0);
+    var short = Math.max(0, (it.qty || 0) - c);
+    return Math.round((c - Math.max(0, sum - short)) * 1000) / 1000;
+  }
+  function expEdits(it) {
+    var e = entries[it.id] || {}, x = e.exps || {}, out = [];
+    lotsOf(it).forEach(function (l) { if (x[l.lotId] !== undefined && x[l.lotId] !== (l.exp || '')) out.push({ lotId: l.lotId, exp: x[l.lotId] }); });
+    return out;
+  }
+  function newExpOf(it) { var e = entries[it.id] || {}; return e.newExp && untrackedOf(it) > 0 ? e.newExp : ''; }
+  function expSummary(it) {
+    var n = lotsOf(it).length, un = untrackedOf(it), ed = expEdits(it).length, u = it.unit ? ' ' + it.unit : '';
+    var t = 'วันหมดอายุ' + (n ? ' · ' + n + ' ล็อต' : '');
+    if (un > 0) t += ' · ไม่มี EXP ' + fmtNum(un) + u;
+    if (ed || newExpOf(it)) t += ' · แก้แล้ว';
+    return t;
+  }
+  function expHtml(it, open) {
+    if (countedOf(it) === null) return '';
+    var e = entries[it.id] || {}, x = e.exps || {}, u = it.unit ? ' ' + esc(it.unit) : '', un = untrackedOf(it);
+    var rows = lotsOf(it).map(function (l) {
+      var v = x[l.lotId] !== undefined ? x[l.lotId] : (l.exp || '');
+      return '<div class="ct-lot"><span>' + (l.lotNo ? 'ล็อต ' + esc(l.lotNo) : 'ล็อต') + ' · มี ' + fmtNum(l.qty) + u + '</span>' +
+        '<input type="date" data-x="lot" data-lot="' + esc(l.lotId) + '" value="' + esc(v) + '" aria-label="วันหมดอายุ ' + esc(it.name) + '"></div>';
+    }).join('');
+    if (un > 0) rows += '<div class="ct-lot new"><span>ยังไม่มี EXP ' + fmtNum(un) + u + '</span>' +
+      '<input type="date" data-x="new" value="' + esc(e.newExp || '') + '" aria-label="ใส่วันหมดอายุ ' + esc(it.name) + '"></div>';
+    if (!rows) rows = '<div class="ct-lot"><span>ไม่มีของเหลือ</span></div>';
+    return '<details class="ct-exp"' + (open ? ' open' : '') + '><summary>' + esc(expSummary(it)) + '</summary>' + rows +
+      '<p class="ct-exp-hint">แตะวันที่เพื่อแก้ให้ตรงกับกล่องจริง</p></details>';
+  }
+
   function rowHtml(it) {
     var e = entries[it.id] || {}, v = function (x) { return x === undefined || x === null ? '' : esc(String(x)); };
     var inputs = hasPack(it)
@@ -70,7 +123,7 @@
       : '<label>นับได้ <input inputmode="decimal" data-f="total" value="' + v(e.total) + '" placeholder="–" aria-label="' + esc(it.name) + ' นับได้"> ' + esc(it.unit || '') + '</label>';
     return '<div class="ct-row' + (countedOf(it) !== null ? ' on' : '') + '" data-id="' + esc(it.id) + '">' +
       '<div class="top"><span class="name">' + esc(it.name) + (it.packNote === 'รอยืนยัน' ? '<span class="pk-pending">ขนาดบรรจุรอยืนยัน</span>' : '') + '</span><span class="sys">ระบบ: ' + esc(DM.fmtStock(it)) + '</span></div>' +
-      '<div class="ct-in">' + inputs + '</div><div class="res">' + resultHtml(it) + '</div></div>';
+      '<div class="ct-in">' + inputs + '</div><div class="res">' + resultHtml(it) + '</div><div class="exp-wrap">' + expHtml(it, false) + '</div></div>';
   }
 
   function renderList() {
@@ -91,6 +144,8 @@
     var it = byId[id];
     row.classList.toggle('on', countedOf(it) !== null);
     row.querySelector('.res').innerHTML = resultHtml(it);
+    var d = row.querySelector('.ct-exp');
+    row.querySelector('.exp-wrap').innerHTML = expHtml(it, d && d.open);
   }
   function updateBar() {
     var n = filled().length;
@@ -110,8 +165,18 @@
     var raw = inp.value.replace(/[^\d.]/g, ''); if (raw !== inp.value) inp.value = raw;
     var id = inp.closest('.ct-row').dataset.id;
     var en = entries[id] || {}; en[inp.dataset.f] = raw;
-    if (['sealed', 'open', 'total'].every(function (k) { return en[k] === undefined || en[k] === ''; })) delete entries[id]; else entries[id] = en;
+    if (['sealed', 'open', 'total'].every(function (k) { return en[k] === undefined || en[k] === ''; }) && !en.newExp && !(en.exps && Object.keys(en.exps).length)) delete entries[id]; else entries[id] = en;
     updateRow(id); updateBar(); saveDraft();
+  });
+  $('ct-list').addEventListener('change', function (e) {
+    var inp = e.target.closest('input[data-x]'); if (!inp) return;
+    var row = inp.closest('.ct-row'), id = row.dataset.id, it = byId[id];
+    var en = entries[id] || {};
+    if (inp.dataset.x === 'new') en.newExp = inp.value;
+    else { en.exps = en.exps || {}; en.exps[inp.dataset.lot] = inp.value; }
+    entries[id] = en;
+    var s = row.querySelector('.ct-exp summary'); if (s) s.textContent = expSummary(it);
+    saveDraft();
   });
   $('ct-list').addEventListener('focusout', function () { renderChips(); });
   $('ct-date').addEventListener('change', saveDraft);
@@ -127,7 +192,9 @@
       if (d < 0) down++; if (d > 0) up++;
       var q = d === null ? '<span style="color:var(--info)">ตั้งยอด</span>' : d === 0 ? '<span style="color:var(--ok)">ตรง</span>' :
         '<span style="color:var(--' + (d > 0 ? 'info)">+' : 'crit)">−') + fmtNum(Math.abs(d)) + u + '</span>';
-      return '<div class="rv"><div class="name">' + esc(it.name) + '</div><div class="q">' + q + '</div><div class="ba">ระบบ ' + esc(DM.fmtStock(it)) + ' → นับได้ ' + esc(DM.fmtStock(it, c)) + '</div></div>';
+      var ed = expEdits(it).length, ne = newExpOf(it);
+      var xs = (ed ? ' · แก้ EXP ' + ed + ' ล็อต' : '') + (ne ? ' · ใส่ EXP ' + DM.fmtShort(ne) + ' ให้ ' + fmtNum(untrackedOf(it)) + u : '');
+      return '<div class="rv"><div class="name">' + esc(it.name) + '</div><div class="q">' + q + '</div><div class="ba">ระบบ ' + esc(DM.fmtStock(it)) + ' → นับได้ ' + esc(DM.fmtStock(it, c)) + xs + '</div></div>';
     }).join('');
     var w = $('ct-rv-warn');
     w.hidden = !(down || up);
@@ -159,7 +226,7 @@
   $('ct-rv-save').onclick = function () {
     var btn = $('ct-rv-save');
     btn.disabled = true; btn.textContent = 'กำลังบันทึก…';
-    var body = { action: 'count', date: $('ct-date').value, by: DM.getUser(), lines: filled().map(function (it) { return { itemId: it.id, counted: countedOf(it) }; }) };
+    var body = { action: 'count', date: $('ct-date').value, by: DM.getUser(), lines: filled().map(function (it) { return { itemId: it.id, counted: countedOf(it), exps: expEdits(it), newExp: newExpOf(it) }; }) };
     var p = demo() ? Promise.resolve().then(function () { return applyDemo(body); }) : DM.apiPost(body);
     p.then(function (res) {
       lastBatch = { batchId: res.batchId, demo: demo(), entries: JSON.parse(JSON.stringify(entries)), date: res.date };
@@ -181,7 +248,8 @@
     $('ct-done-list').innerHTML = res.results.map(function (r) {
       var u = r.unit ? ' ' + esc(r.unit) : '';
       var d = r.diff === 0 ? '<b style="color:var(--ok)">ตรง</b>' : '<b style="color:var(--' + (r.diff > 0 ? 'info)">+' : 'crit)">−') + fmtNum(Math.abs(r.diff)) + '</b>';
-      return '<div class="item"><div class="name">' + esc(r.name) + '</div><div class="sub">' + (r.before === null ? 'เดิมไม่ทราบยอด' : 'ระบบ ' + fmtNum(r.before) + u) + ' → ' + fmtNum(r.after) + u + '</div><div class="qty">' + d + '<span>' + esc(r.unit || '') + '</span></div></div>';
+      return '<div class="item"><div class="name">' + esc(r.name) + '</div><div class="sub">' + (r.before === null ? 'เดิมไม่ทราบยอด' : 'ระบบ ' + fmtNum(r.before) + u) + ' → ' + fmtNum(r.after) + u + (r.expEdited ? ' · แก้ EXP ' + r.expEdited + ' ล็อต' : '') + (r.newExp ? ' · EXP ใหม่ ' + DM.fmtShort(r.newExp) : '') +
+        '</div><div class="qty">' + d + '<span>' + esc(r.unit || '') + '</span></div></div>';
     }).join('');
     var u = $('ct-undo'); u.disabled = false; u.textContent = 'ยกเลิกการนับชุดนี้';
     window.scrollTo(0, 0);
