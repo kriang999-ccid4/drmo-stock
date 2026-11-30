@@ -6,7 +6,7 @@
   var MAX_ROWS = 80;
   var items = [], byId = {}, loaded = false, loading = null;
   var filter = 'all', cat = '__all', q = '';
-  var TX = { OUT: ['ตัดยอด', -1], WASTE: ['ตัดทิ้ง', -1], BORROW: ['ยืม', -1], IN: ['รับเข้า', 1], RETURN: ['คืน', 1], ADJUST: ['นับสต๊อก', 0], COUNT: ['ยอดตั้งต้น', 0] };
+  var TX = { OUT: ['ตัดยอด', -1], WASTE: ['ตัดทิ้ง', -1], BORROW: ['ยืม', -1], IN: ['รับเข้า', 1], RETURN: ['คืน', 1], ADJUST: ['นับสต๊อก', 0], COUNT: ['ยอดตั้งต้น', 0], EXP: ['แก้วันหมดอายุ', 0] };
 
   function demo() { return !CFG.API_URL; }
   function alertDays() { var s = DM.summary; return s && s.alertDays ? s.alertDays[1] : 180; }
@@ -167,7 +167,8 @@
   }
   function txHtml(t, it) {
     var d = TX[t.type] || [t.type, 0], sign = d[1], amt;
-    if (t.type === 'COUNT') amt = '= ' + DM.fmtNum(t.qty);
+    if (t.type === 'EXP') amt = '';
+    else if (t.type === 'COUNT') amt = '= ' + DM.fmtNum(t.qty);
     else if (sign === 0) amt = t.qty === 0 ? 'ตรง' : (t.qty > 0 ? '+' : '−') + DM.fmtNum(Math.abs(t.qty));
     else amt = (sign > 0 ? '+' : '−') + DM.fmtNum(Math.abs(t.qty));
     var cls = t.type === 'COUNT' || (sign === 0 && t.qty === 0) ? '' : (sign > 0 || (sign === 0 && t.qty > 0) ? 'pos' : 'neg');
