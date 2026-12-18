@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/cut.css?v=20261130">
+<link rel="stylesheet" href="css/bill.css?v=20261217">
 <script>try{var s=localStorage.getItem('drmo-stock-skin');if(s)document.documentElement.dataset.skin=s;var f=localStorage.getItem('drmo-stock-fs');if(f)document.documentElement.dataset.fs=f}catch(e){}</script>
 </head>
 <body>
@@ -71,6 +72,14 @@
       </button>
       <p class="view-only vo-note">บัญชีของคุณเป็นสิทธิ์ <b>ดูอย่างเดียว</b> · ดูสต๊อก ประวัติ และรับแจ้งเตือนได้</p>
     </div>
+
+    <section class="edit-only" aria-labelledby="h-sale">
+      <div class="sec-h"><h3 id="h-sale">ยอดขาย</h3></div>
+      <div class="sale-btns">
+        <button class="cat" type="button" data-go="bill"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h3"/></svg></span><span class="t">บันทึกบิล</span></button>
+        <button class="cat admin-only" type="button" data-go="sales"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg></span><span class="t">สรุปยอด</span></button>
+      </div>
+    </section>
 
     <div id="loading"><section><div class="tiles"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></section></div>
     <div class="state err" id="error" hidden></div>
@@ -475,6 +484,106 @@
   </div>
 </div>
 
+<div class="app" id="view-bill" hidden>
+  <header class="bar">
+    <div class="wrap in">
+      <button class="icon-btn" type="button" data-go="home" aria-label="กลับหน้าแรก"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <div class="grow"><div class="eyebrow">ยอดขายรายใบเสร็จ</div><h1>บันทึกบิล</h1></div>
+    </div>
+  </header>
+  <div class="wrap" id="bl-main">
+    <div id="bl-load" class="skel"></div>
+    <div id="bl-form" hidden>
+      <div class="cut-meta gold">
+        <div class="f"><label for="bl-date">วันที่ในใบเสร็จ</label><input type="date" id="bl-date"></div>
+        <div class="f who"><span class="k">ผู้บันทึก</span><b id="bl-by"></b></div>
+      </div>
+      <div class="warnbox bl-warn"><b>ห้ามใส่ชื่อ เบอร์โทร หรือข้อมูลสุขภาพของลูกค้า</b> ในทุกช่อง รวมถึงหมายเหตุ</div>
+      <div class="fld2">
+        <div class="fld"><label for="bl-receipt">เลขที่ใบเสร็จ</label><input id="bl-receipt" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+        <div class="fld"><label for="bl-opd">เลข OPD <span class="opt">ไม่บังคับ</span></label><input id="bl-opd" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+      </div>
+      <div class="fld"><label id="bl-cust-l">ลูกค้า</label><div class="seg" id="bl-cust" role="tablist" aria-labelledby="bl-cust-l">
+        <button type="button" role="tab" data-v="ใหม่" aria-selected="false">ลูกค้าใหม่</button>
+        <button type="button" role="tab" data-v="เก่า" aria-selected="false">ลูกค้าเก่า</button>
+      </div></div>
+      <div class="fld2">
+        <div class="fld"><label for="bl-lead">ช่องทางที่มา</label><select id="bl-lead"></select></div>
+        <div class="fld"><label for="bl-pay">วิธีชำระ</label><select id="bl-pay"></select></div>
+      </div>
+      <section>
+        <div class="sec-h"><h3>รายการหัตถการ</h3></div>
+        <div id="bl-lines"></div>
+        <button class="ghost bl-add" type="button" id="bl-add">+ เพิ่มรายการ</button>
+      </section>
+      <div class="bl-sum gold">
+        <div class="r"><span>ยอดรวมรายการ</span><span><span id="bl-gross">0</span> บาท</span></div>
+        <div class="fld"><label for="bl-disc">ส่วนลดทั้งบิล (บาท)</label><input id="bl-disc" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+        <div class="r net"><span>ยอดสุทธิ</span><span><b id="bl-net">0</b> บาท</span></div>
+      </div>
+      <div class="fld"><label for="bl-promo">โปรโมชัน <span class="opt">ไม่บังคับ</span></label><input id="bl-promo" maxlength="60" autocomplete="off" placeholder="เช่น โปรปีใหม่"></div>
+      <div class="fld"><label for="bl-note">หมายเหตุ <span class="opt">ไม่บังคับ · ห้ามใส่ข้อมูลลูกค้า</span></label><input id="bl-note" maxlength="200" autocomplete="off"></div>
+      <div class="errbox" id="bl-err" role="alert" hidden></div>
+    </div>
+    <section><div class="sec-h"><h3>บิลที่ฉันบันทึกวันนี้</h3></div><div id="bl-mine"></div></section>
+  </div>
+
+  <div class="wrap done" id="bl-done" hidden>
+    <div class="seal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></div>
+    <h2>บันทึกบิลเรียบร้อย</h2>
+    <p id="bl-done-net"></p>
+    <p id="bl-done-sub"></p>
+    <p>บิลไม่ตัดสต๊อกให้ ยังต้องตัดยอดตามใบ OPD เหมือนเดิม</p>
+    <div class="acts">
+      <button class="cta" type="button" id="bl-again">บันทึกบิลต่อไป</button>
+      <button class="link" type="button" data-go="home">กลับหน้าแรก</button>
+    </div>
+  </div>
+
+  <div class="cartbar" id="bl-bar" hidden><div class="in">
+    <div class="bl-tot"><span>ยอดสุทธิ</span><b id="bl-bar-net">0</b></div>
+    <button class="ghost" type="button" id="bl-clear">ล้าง</button>
+    <button class="cta" type="button" id="bl-review">ตรวจสอบบิล</button>
+  </div></div>
+
+  <div class="scrim" id="bl-review-s" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bl-rv-title">
+      <h2 id="bl-rv-title">ตรวจสอบก่อนบันทึก</h2>
+      <p class="lead" id="bl-rv-lead"></p>
+      <div id="bl-rv-list"></div>
+      <div class="warnbox" id="bl-rv-warn" hidden></div>
+      <div class="errbox" id="bl-rv-err" role="alert" hidden></div>
+      <div class="acts">
+        <button class="ghost" type="button" id="bl-rv-back">แก้ไข</button>
+        <button class="cta" type="button" id="bl-rv-save">บันทึกบิล</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="app" id="view-sales" hidden>
+  <header class="bar">
+    <div class="wrap in">
+      <button class="icon-btn" type="button" data-go="home" aria-label="กลับหน้าแรก"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <div class="grow"><div class="eyebrow">เฉพาะผู้ดูแล</div><h1>สรุปยอด</h1></div>
+      <button class="icon-btn" type="button" id="sl-reload" aria-label="โหลดใหม่"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+    </div>
+  </header>
+  <div class="wrap">
+    <form class="nt-card" id="sl-login" novalidate hidden>
+      <p class="ac-note">ใส่รหัสผู้ดูแลเพื่อดูยอดขาย</p>
+      <div class="fld"><label for="sl-pw">รหัสผู้ดูแล</label><input id="sl-pw" type="password" autocomplete="current-password"></div>
+      <div class="errbox" id="sl-login-err" role="alert" hidden></div>
+      <button class="cta" type="submit" id="sl-login-btn" style="margin-top:12px">ดูสรุปยอด</button>
+    </form>
+    <div id="sl-panel" hidden>
+      <div class="fld"><label for="sl-month">เดือน</label><select id="sl-month"></select></div>
+      <div id="sl-body"></div>
+      <section><div class="sec-h"><h3>บิลในเดือนนี้</h3></div><div id="sl-bills"></div></section>
+    </div>
+  </div>
+</div>
+
 <div class="gate" id="gate" hidden>
   <div class="gate-in">
     <img class="gate-logo" alt="DR.MO CLINIC" src="assets/logo-white.png">
@@ -495,6 +604,8 @@
   <button type="button" class="edit-only" data-go="receive" aria-label="รับของเข้า"><span class="fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>รับเข้า</button>
   <button type="button" class="edit-only" data-go="count"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>นับสต๊อก</button>
   <button type="button" class="view-only" data-go="stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>สต๊อก</button>
+  <button type="button" class="desk-only edit-only" data-go="bill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h3"/></svg>บันทึกบิล</button>
+  <button type="button" class="desk-only admin-only" data-go="sales"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>สรุปยอด</button>
   <button type="button" class="desk-only" data-go="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>ประวัติ</button>
   <button type="button" data-go="notify"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>แจ้งเตือน</button>
 </div></nav>
@@ -503,14 +614,16 @@
 <script src="js/config.js"></script>
 <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script src="js/demo-data.js"></script>
-<script src="js/app.js"></script>
+<script src="js/app.js?v=20261217"></script>
 <script src="js/cut.js"></script>
 <script src="js/history.js"></script>
 <script src="js/line.js"></script>
 <script src="js/notify.js"></script>
 <script src="js/receive.js"></script>
-<script src="js/account.js"></script>
+<script src="js/account.js?v=20261217"></script>
 <script src="js/count.js?v=20261130"></script>
 <script src="js/stock.js?v=20261130"></script>
+<script src="js/bill.js?v=20261217"></script>
+<script src="js/sales.js?v=20261217"></script>
 </body>
 </html>
