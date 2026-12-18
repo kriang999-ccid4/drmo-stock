@@ -27,6 +27,11 @@
     });
   }
 
+  // ใช้ร่วมกับหน้าสรุปยอด
+  DM.adminToken = token;
+  DM.adminCall = adminCall;
+  DM.setAdminSession = function (t, sec) { memToken = t; setSession(t, sec); };
+
   // ---------- ส่วนบน: ข้อมูลของฉัน ----------
   function renderMe() {
     var s = DM.line || {}, u = s.user, p = s.profile;

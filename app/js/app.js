@@ -228,6 +228,7 @@
     if (!a.ok) { showGate(a.code || 'error', a.message); return; }
     var u = DM.line && DM.line.user;
     document.body.classList.toggle('viewer', !!(u && u.role === 'viewer'));
+    document.body.classList.toggle('is-admin', !!(u && u.role === 'admin'));
     hideGate(); boot(); show();
     $('admin-alert').hidden = !(u && u.role === 'admin' && u.pendingCount > 0);
     if (!$('admin-alert').hidden) $('admin-alert-n').textContent = u.pendingCount;
@@ -243,8 +244,8 @@
   document.addEventListener('dm:friend', function (e) { $('friend-alert').hidden = e.detail !== false; });
 
   // ---------- views (#cut = หน้าตัดยอด) ----------
-  var VIEWS = ['home', 'cut', 'history', 'notify', 'receive', 'account', 'count', 'stock'];
-  var EDIT_VIEWS = ['cut', 'receive', 'count'];
+  var VIEWS = ['home', 'cut', 'history', 'notify', 'receive', 'account', 'count', 'stock', 'bill', 'sales'];
+  var EDIT_VIEWS = ['cut', 'receive', 'count', 'bill'];
   function isViewer() { return document.body.classList.contains('viewer'); }
   function go(v) {
     var h = v === 'home' ? '' : '#' + v;
@@ -254,6 +255,7 @@
     var v = (location.hash || '').replace('#', '');
     if (VIEWS.indexOf(v) < 0) v = 'home';
     if (isViewer() && EDIT_VIEWS.indexOf(v) >= 0) { v = 'home'; say('บัญชีนี้ดูได้อย่างเดียว'); }
+    if (v === 'sales' && !document.body.classList.contains('is-admin')) { v = 'home'; if (DM.line && DM.line.user) say('สรุปยอดดูได้เฉพาะผู้ดูแล'); }
     VIEWS.forEach(function (n) { $('view-' + n).hidden = n !== v; });
     $('nav').hidden = v !== 'home';
     document.querySelectorAll('#nav [data-go]').forEach(function (b) { b.classList.toggle('on', b.dataset.go === v); });
