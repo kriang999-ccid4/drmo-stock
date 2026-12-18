@@ -1,0 +1,52 @@
+/* หน้าบันทึกบิล + สรุปยอด (ใช้สีและชิ้นส่วนจาก style.css / cut.css) */
+body:not(.is-admin) .admin-only{display:none!important}
+.sale-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.sale-btns .cat{grid-template-columns:auto 1fr;align-items:center}
+
+.bl-warn{margin-top:12px}
+#bl-cust{margin:4px 0 0}
+.bl-line{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.bl-lh{display:flex;justify-content:space-between;align-items:center}
+.bl-del{border:0;background:none;color:var(--crit);font-size:13px;font-weight:600;padding:6px}
+.bl-net{margin-top:10px;text-align:right;font-size:13px;color:var(--fg-2)}
+.bl-net b{font-size:16px;color:var(--fg);font-variant-numeric:tabular-nums}
+.bl-net.neg b,.bl-sum .neg,#bl-bar-net.neg{color:var(--crit)}
+.bl-add{width:100%}
+.bl-sum{margin-top:16px;border-radius:16px;padding:14px}
+.bl-sum .r{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-variant-numeric:tabular-nums}
+.bl-sum .r.net{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-weight:700}
+.bl-sum .r.net b{font-size:24px}
+.bl-tot{flex:none;display:grid;line-height:1.25;font-size:11.5px;color:var(--fg-2)}
+.bl-tot b{font-size:18px;color:var(--fg);font-variant-numeric:tabular-nums}
+#bl-bar .ghost{padding:14px 10px}
+.bl-rv-net .name,.bl-rv-net .q{font-size:17px}
+#bl-done-net{font-size:28px;font-weight:700;color:var(--fg);margin-top:8px}
+#bl-load.skel{margin-top:14px}
+
+.bl-card .bl-amt{flex:none;font-size:17px;font-variant-numeric:tabular-nums}
+.bl-card .ln{flex-wrap:nowrap}
+.bl-card small{color:var(--fg-2)}
+.bl-card.void .bl-amt,.bl-card.void .q{text-decoration:line-through;opacity:.6}
+#bl-main section{margin-top:22px}
+
+.sl-total{margin-top:14px;border-radius:18px;padding:16px;display:grid;gap:6px}
+.sl-total > b{font-size:30px;line-height:1.2;font-variant-numeric:tabular-nums}
+.sl-total small{font-size:15px}
+.sl-total > span:last-child{font-size:12.5px;color:var(--fg-2)}
+.sl-barw{height:10px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.sl-barw i{display:block;height:100%;border-radius:999px;background:var(--gold-grad)}
+.sl-tiles{margin-top:10px}
+.sl-tiles .tile .n{font-size:22px}
+.sl-t{width:100%;border-collapse:collapse;font-size:13.5px}
+.sl-t th{font-size:12px;color:var(--fg-2);font-weight:600;background:var(--surface-2)}
+.sl-t th,.sl-t td{padding:9px 6px;text-align:right;font-variant-numeric:tabular-nums;border-top:1px solid var(--line)}
+.sl-t thead th{border-top:0}
+.sl-t th:first-child,.sl-t td:first-child{text-align:left;padding-left:14px;overflow-wrap:anywhere}
+.sl-t th:last-child,.sl-t td:last-child{padding-right:14px}
+.sl-t .zero{color:var(--fg-2);opacity:.65}
+.sl-vf{width:100%;display:grid;gap:6px}
+.sl-vf label{font-size:12.5px;font-weight:600;color:var(--fg-2)}
+.sl-vf input{width:100%;font:inherit;font-size:15px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--fg)}
+.sl-vf .errbox{margin:0}
+.sl-vb{display:flex;justify-content:flex-end;gap:8px}
+.sl-vb .ghost{padding:9px 14px;font-size:13px;border-radius:10px}
