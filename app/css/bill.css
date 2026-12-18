@@ -50,3 +50,6 @@ body:not(.is-admin) .admin-only{display:none!important}
 .sl-vf .errbox{margin:0}
 .sl-vb{display:flex;justify-content:flex-end;gap:8px}
 .sl-vb .ghost{padding:9px 14px;font-size:13px;border-radius:10px}
+
+/* เว้นที่ท้ายหน้าบันทึกบิล ไม่ให้แถบตรวจสอบบิลด้านล่างบังเนื้อหา (ใช้ id ให้ชนะ .app ใน cut.css ทุกขนาดจอ) */
+#view-bill{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
