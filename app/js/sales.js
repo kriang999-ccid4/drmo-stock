@@ -56,7 +56,7 @@
   function renderSummary(s) {
     $('sl-body').innerHTML = '<div class="sl-total gold"><span class="eyebrow">ยอดสุทธิทั้งเดือน</span><b>' + baht(s.netTotal) + ' <small>บาท</small></b>' +
       '<div class="sl-barw" role="img" aria-label="ทำได้ ' + s.targetPct + ' เปอร์เซ็นต์ของเป้า"><i style="width:' + Math.min(100, s.targetPct) + '%"></i></div>' +
-      '<span>' + s.targetPct + '% ของเป้าเดือนละ ' + baht(Math.round(s.targetMonth)) + ' บาท (เป้าทั้งปี ' + baht(s.targetYear) + ' ÷ 12)</span></div>' +
+      '<span>' + s.targetPct + '% ของเป้าเดือนนี้ ' + baht(Math.round(s.targetMonth)) + ' บาท' + (s.targetSource === 'months' ? ' (เป้ารายเดือนตามไตรมาส)' : ' (เป้าทั้งปี ' + baht(s.targetYear) + ' ÷ 12)') + '</span></div>' +
       '<div class="tiles sl-tiles">' + tile(s.billCount, 'จำนวนบิล') + tile(baht(Math.round(s.avgPerBill)), 'เฉลี่ยต่อบิล (บาท)') + tile(s.newCustomerBills, 'บิลลูกค้าใหม่') + tile(s.voidCount, 'บิลที่ VOID (ไม่นับยอด)') + '</div>' +
       table('กลุ่มหัตถการ', 'กลุ่ม', s.groups) + table('ช่องทางที่มา', 'ช่องทาง', s.channels) + table('วิธีชำระ', 'วิธีชำระ', s.payments) +
       '<p class="note">นับเฉพาะบิลที่ไม่ถูก VOID ตามวันที่ในบิล · ส่วนลดทั้งบิลเฉลี่ยตามสัดส่วนให้แต่ละกลุ่ม<br>บิลที่มีหลายกลุ่มจะถูกนับในทุกกลุ่ม จำนวนบิลรายกลุ่มจึงรวมกันเกินจำนวนบิลได้</p>';
