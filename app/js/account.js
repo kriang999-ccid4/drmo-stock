@@ -90,6 +90,7 @@
     return 'ขอเมื่อ ' + d.getDate() + '/' + (d.getMonth() + 1) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   }
   var ROLE = { admin: 'ผู้ดูแล', staff: 'พนักงาน', viewer: 'ดูอย่างเดียว' };
+  var REPORT = { daily: 'รายวัน', weekly: 'รายสัปดาห์', monthly: 'รายเดือน' };
   function userCard(u) {
     var me = DM.line.user && u.userId === DM.line.user.userId, ops = '', role = ROLE[u.role] ? u.role : 'staff';
     if (u.status === 'pending') ops = '<button class="go" data-op="approve" data-as="staff">อนุมัติ (พนักงาน)</button><button class="go" data-op="approve" data-as="viewer">อนุมัติ (ดูอย่างเดียว)</button>' +
@@ -99,10 +100,15 @@
       '<button data-op="rename">เปลี่ยนชื่อที่แสดง</button><button class="bad" data-op="disable" data-confirm="1">ปิดใช้งาน</button>';
     else if (u.status === 'active') ops = '<button data-op="rename">เปลี่ยนชื่อที่แสดง</button>';
     else ops = '<button class="go" data-op="approve">เปิดใช้งานอีกครั้ง</button>';
+    // รายงาน LINE: รายสัปดาห์/รายเดือนมียอดขาย ต้องแตะยืนยันก่อนเปิดให้คนอื่น
+    var n = u.notify, rep = u.status === 'active' && n ? '<div class="when" style="margin-top:10px">รายงาน LINE ที่ได้รับ (แตะเพื่อเปิด/ปิด)</div><div class="ops" style="margin-top:6px">' +
+      Object.keys(REPORT).map(function (k) {
+        return '<button type="button" data-notify="' + k + '" aria-pressed="' + !!n[k] + '"' + (n[k] ? ' class="go"' : '') + (!n[k] && !me && k !== 'daily' ? ' data-confirm="1"' : '') + '>' + (n[k] ? '✓ ' : '') + REPORT[k] + '</button>';
+      }).join('') + '</div>' + (me ? '<div class="ops"><button type="button" data-test="weekly">ส่งตัวอย่างรายสัปดาห์ให้ฉัน</button><button type="button" data-test="monthly">ส่งตัวอย่างรายเดือนให้ฉัน</button></div>' : '') : '';
     var rn = renaming === u.userId ? '<form class="rn"><input maxlength="40" value="' + esc(u.displayName) + '" aria-label="ชื่อที่แสดง"><button class="go" type="submit">บันทึก</button></form>' : '';
     return '<div class="ac-user ' + u.status + (me ? ' me' : '') + '" data-id="' + esc(u.userId) + '"><div class="top"><b>' + esc(u.displayName || '(ไม่มีชื่อ)') +
       (u.status === 'active' ? '<span class="role ' + role + '">' + ROLE[role] + '</span>' : '') + (me ? ' <span class="when">(คุณ)</span>' : '') +
-      '</b><span class="when">' + esc(u.status === 'pending' ? when(u.requestedAt) : '') + '</span></div><div class="ops">' + ops + '</div>' + rn + '</div>';
+      '</b><span class="when">' + esc(u.status === 'pending' ? when(u.requestedAt) : '') + '</span></div><div class="ops">' + ops + '</div>' + rn + rep + '</div>';
   }
   function renderUsers() {
     var g = { pending: [], active: [], disabled: [] };
@@ -125,16 +131,38 @@
       .catch(function (err) { DM.say('ทำรายการไม่สำเร็จ: ' + err.message); renderUsers(); })
       .then(function () { busy = false; });
   }
+  function setNotify(id, kind, on) {
+    if (busy) return; busy = true;
+    adminCall({ action: 'adminSetNotify', userId: id, kind: kind, on: on })
+      .then(function (list) {
+        users = list; renderUsers();
+        var me = DM.line.user; if (me && me.userId === id && kind === 'daily') me.subscribed = on;
+        DM.say((on ? 'เปิด' : 'ปิด') + 'รายงาน' + REPORT[kind] + 'แล้ว');
+      })
+      .catch(function (err) { DM.say('ตั้งค่าไม่สำเร็จ: ' + err.message); renderUsers(); })
+      .then(function () { busy = false; });
+  }
+  function testReport(b) {
+    if (busy) return; busy = true;
+    b.disabled = true; b.textContent = 'กำลังส่ง…';
+    adminCall({ action: 'testNotify', kind: b.dataset.test })
+      .then(function () { DM.say('ส่งเข้า LINE ของคุณแล้ว'); })
+      .catch(function (err) { DM.say('ส่งไม่สำเร็จ: ' + err.message); })
+      .then(function () { busy = false; renderUsers(); });
+  }
   $('ac-users').addEventListener('click', function (e) {
-    var b = e.target.closest('button[data-op]'); if (!b) return;
+    var b = e.target.closest('button[data-op],button[data-notify],button[data-test]'); if (!b) return;
     var id = b.closest('.ac-user').dataset.id, op = b.dataset.op;
+    if (b.dataset.test) { testReport(b); return; }
     if (op === 'rename') { renaming = renaming === id ? null : id; renderUsers(); var i = document.querySelector('.ac-user[data-id="' + CSS.escape(id) + '"] .rn input'); if (i) i.focus(); return; }
     if (b.dataset.confirm && !b.classList.contains('armed')) {
       b.classList.add('armed'); b.dataset.orig = b.textContent; b.textContent = 'แตะอีกครั้งเพื่อยืนยัน';
       setTimeout(function () { if (b.isConnected && b.classList.contains('armed')) { b.classList.remove('armed'); b.textContent = b.dataset.orig; } }, 4000);
       return;
     }
+    if (busy) return;
     b.disabled = true; b.textContent = 'กำลังบันทึก…';
+    if (b.dataset.notify) { setNotify(id, b.dataset.notify, b.getAttribute('aria-pressed') !== 'true'); return; }
     setUser(id, op, b.dataset.as ? { asRole: b.dataset.as } : null);
   });
   $('ac-users').addEventListener('submit', function (e) {

@@ -16,6 +16,9 @@
 
   function isoDay(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function yesterday() { var d = new Date(); d.setDate(d.getDate() - 1); return isoDay(d); }
+  function today() { return isoDay(new Date()); }
+  // เลือกวันที่ได้ไม่เกินวันนี้ (ตั้งใหม่ทุกครั้งที่เข้าหน้า/แตะช่อง เผื่อเปิดแอปค้างข้ามวัน)
+  function limitDate() { $('cut-date').max = today(); }
   function demo() { return !CFG.API_URL; }
 
   // ---------- data ----------
@@ -47,7 +50,7 @@
   function loadDraft() {
     try {
       var d = JSON.parse(DM.store.get(KEY_DRAFT) || 'null');
-      if (d && d.cart) { cart = d.cart; pts = d.pts || {}; if (d.date) $('cut-date').value = d.date; }
+      if (d && d.cart) { cart = d.cart; pts = d.pts || {}; if (d.date && d.date <= today()) $('cut-date').value = d.date; }
     } catch (e) {}
   }
   function clearDraft() { cart = {}; pts = {}; DM.store.set(KEY_DRAFT, ''); }
@@ -230,7 +233,13 @@
     if (e.target.classList.contains('pref')) { e.preventDefault(); e.target.parentNode.querySelector('.pq').focus(); }
     else if (e.target.classList.contains('pq')) { e.preventDefault(); addPt(e.target.closest('.crow').dataset.id); }
   });
-  $('cut-date').addEventListener('change', saveDraft);
+  $('cut-date').addEventListener('pointerdown', limitDate);
+  $('cut-date').addEventListener('focus', limitDate);
+  $('cut-date').addEventListener('change', function () {
+    // ปฏิทินบนมือถือบางรุ่นไม่สนใจ max จึงต้องดักเองอีกชั้น
+    if ($('cut-date').value > today()) { $('cut-date').value = today(); DM.say('เลือกวันที่ได้ไม่เกินวันนี้ เปลี่ยนเป็นวันนี้ให้แล้ว'); }
+    saveDraft();
+  });
   $('btn-clear').onclick = function () {
     clearDraft(); updateBar();
     if (cat === '__cart') cat = '__all';
@@ -297,9 +306,8 @@
     var w = $('rv-warn');
     w.hidden = !neg;
     w.textContent = neg ? neg + ' รายการยอดจะติดลบ ตรวจจำนวนในใบ OPD อีกครั้ง ถ้าถูกแล้วบันทึกได้ และควรนับของจริงภายหลัง' : '';
-    var today = isoDay(new Date());
-    if (date > today) { w.hidden = false; w.textContent = 'วันที่ที่เลือกเป็นวันในอนาคต ตรวจสอบวันที่อีกครั้ง'; }
     var probs = opdProblems();
+    if (date > today()) probs.unshift('วันที่ที่เลือกเป็นวันในอนาคต เลือกได้ไม่เกินวันนี้');
     $('rv-err').hidden = !probs.length;
     $('rv-err').innerHTML = probs.length ? '<b>แก้ก่อนบันทึก</b><br>' + probs.map(esc).join('<br>') : '';
     $('rv-save').disabled = !!probs.length; $('rv-save').textContent = 'บันทึกการตัดยอด';
@@ -418,11 +426,12 @@
 
   // ---------- enter view ----------
   $('cut-date').value = yesterday();
-  $('cut-date').max = isoDay(new Date());
+  limitDate();
   loadDraft();
   document.addEventListener('dm:user', function (e) { $('cut-by').textContent = e.detail; });
   document.addEventListener('dm:view', function (e) {
     if (e.detail !== 'cut') { closeReview(); return; }
+    limitDate();
     $('cut-by').textContent = DM.getUser();
     if (!$('cut-done').hidden) { lastBatch = null; $('cut-main').hidden = false; $('cut-done').hidden = true; cat = '__all'; }
     ensureItems().then(function () { renderList(); updateBar(); });
