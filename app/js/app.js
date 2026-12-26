@@ -229,6 +229,7 @@
     var u = DM.line && DM.line.user;
     document.body.classList.toggle('viewer', !!(u && u.role === 'viewer'));
     document.body.classList.toggle('is-admin', !!(u && u.role === 'admin'));
+    document.body.classList.toggle('can-report', !!(u && u.canReport));
     hideGate(); boot(); show();
     $('admin-alert').hidden = !(u && u.role === 'admin' && u.pendingCount > 0);
     if (!$('admin-alert').hidden) $('admin-alert-n').textContent = u.pendingCount;
@@ -244,7 +245,7 @@
   document.addEventListener('dm:friend', function (e) { $('friend-alert').hidden = e.detail !== false; });
 
   // ---------- views (#cut = หน้าตัดยอด) ----------
-  var VIEWS = ['home', 'cut', 'history', 'notify', 'receive', 'account', 'count', 'stock', 'bill', 'sales'];
+  var VIEWS = ['home', 'cut', 'history', 'notify', 'receive', 'account', 'count', 'stock', 'bill', 'sales', 'report'];
   var EDIT_VIEWS = ['cut', 'receive', 'count', 'bill'];
   function isViewer() { return document.body.classList.contains('viewer'); }
   function go(v) {
