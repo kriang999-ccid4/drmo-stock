@@ -1,0 +1,65 @@
+/* หน้าแดชบอร์ดรายงาน · สีกลุ่มหัตถการ 8 สีเรียงตามลำดับคงที่ (ตรวจตาบอดสีแล้วทั้งพื้นสว่างและมืด) */
+:root{--c1:#257de0;--c2:#f47230;--c3:#00b894;--c4:#f2a600;--c5:#ee7fac;--c6:#008a17;--c7:#6a4ce2;--c8:#ec4647;--c0:#a39a97}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--c1:#338ced;--c2:#e76624;--c3:#00a888;--c4:#d28e05;--c5:#e24d8b;--c6:#0aac23;--c7:#9887ef;--c8:#eb6263;--c0:#857a78}}
+:root[data-theme="dark"]{--c1:#338ced;--c2:#e76624;--c3:#00a888;--c4:#d28e05;--c5:#e24d8b;--c6:#0aac23;--c7:#9887ef;--c8:#eb6263;--c0:#857a78}
+
+body:not(.can-report) .report-only{display:none!important}
+.rp-home{width:100%;margin-top:18px}
+.rp-seg{margin-top:14px}
+.rp-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 10px}
+.rp-nav b{font-size:15px;text-align:center}
+.rp-nav .ghost{width:44px;height:40px;padding:0;font-size:22px;line-height:1;border-radius:12px}
+.rp-nav .ghost:disabled{opacity:.3;cursor:default}
+#rp-body{transition:opacity .15s}
+#rp-body.busy{opacity:.45;pointer-events:none}
+.rp-hero{border-radius:18px;padding:16px;display:grid;gap:4px}
+.rp-hero > b{font-size:38px;line-height:1.15;font-weight:700}
+.rp-hero small{font-size:16px}
+.rp-hero .d{font-size:13px;color:var(--fg-2)}
+.rp-meter{height:10px;border-radius:999px;background:var(--surface-2);overflow:hidden;margin-top:8px}
+.rp-meter i{display:block;height:100%;border-radius:999px;background:var(--brand)}
+.rp-tiles{margin-top:10px}
+.rp-tiles .tile .n{font-size:22px;font-variant-numeric:normal}
+.rp-grid{display:grid;gap:12px;margin-top:12px}
+.rp-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;min-width:0}
+.rp-card h3{margin:0;font-size:15.5px}
+.rp-card .cap{margin:0 0 8px;font-size:12.5px;color:var(--fg-2)}
+.rp-svg{display:block;width:100%;height:auto;overflow:visible}
+.rp-svg text{font-family:var(--f-body);font-size:11px;fill:var(--fg-2)}
+.rp-svg text.v{font-weight:700;fill:var(--fg)}
+.rp-svg .grid{stroke:var(--line);stroke-width:1}
+.rp-svg .ref{stroke:var(--fg-2);stroke-width:1.5;stroke-dasharray:6 4;fill:none}
+.rp-svg .bar{position:static;fill:var(--brand)}
+.rp-svg .line{fill:none;stroke:var(--brand);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.rp-svg .area{fill:var(--brand);opacity:.1}
+.rp-svg .dot{fill:var(--brand);stroke:var(--surface);stroke-width:2}
+.rp-svg .hit{fill:transparent}
+.rp-svg .cross{stroke:var(--fg-2);stroke-width:1;opacity:0}
+.rp-svg [data-tip]{cursor:pointer;outline:none}
+.rp-svg [data-tip]:hover .cross,.rp-svg [data-tip]:focus .cross{opacity:1}
+.rp-svg [data-tip]:hover .bar,.rp-svg [data-tip]:focus .bar,.rp-svg path[data-tip]:hover,.rp-svg path[data-tip]:focus{opacity:.78}
+.rp-pie{display:grid;gap:12px;justify-items:center}
+.rp-pie .rp-svg{max-width:210px}
+.rp-pie .slice{stroke:var(--surface);stroke-width:2}
+.rp-leg{list-style:none;margin:0;padding:0;width:100%;font-size:13.5px}
+.rp-leg li{display:grid;grid-template-columns:12px 1fr auto 48px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.rp-leg li:first-child{border-top:0}
+.rp-leg i{width:12px;height:12px;border-radius:3px}
+.rp-leg span{overflow-wrap:anywhere}
+.rp-leg b,.rp-leg em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.rp-leg em{color:var(--fg-2)}
+.rp-hb{display:grid;gap:10px}
+.rp-hb .r{border-radius:6px}
+.rp-hb .t{display:flex;justify-content:space-between;gap:10px;font-size:13px}
+.rp-hb .t b{font-variant-numeric:tabular-nums}
+.rp-hb .w{height:10px;margin-top:3px}
+.rp-hb .w i{display:block;height:100%;min-width:2px;background:var(--brand);border-radius:0 4px 4px 0}
+.rp-tab{margin-top:14px}
+.rp-tab summary{cursor:pointer;font-weight:600;font-size:14px;padding:10px 2px}
+.rp-tab section{margin-top:10px}
+.rp-tip{position:fixed;z-index:20;pointer-events:none;background:var(--fg);color:var(--bg);border-radius:10px;padding:7px 11px;font-size:12.5px;display:grid;line-height:1.35;max-width:220px;box-shadow:var(--shadow)}
+.rp-tip b{font-size:14.5px}
+@media (min-width:1000px){
+  .rp-grid{grid-template-columns:1fr 1fr}
+  .rp-grid .wide{grid-column:1/-1}
+}
